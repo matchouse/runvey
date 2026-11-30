@@ -30,9 +30,21 @@ func (s *server) Connect(stream proto.AgentService_ConnectServer) error {
 			return err
 		}
 
-		log.Info().Any("h", req).Msg("one agent connected")
-
 		if req != nil {
+			log.Info().Any("h", req).Msg("one agent connected")
+
+			switch msg := req.Message.(type) {
+			case *proto.AgentMessage_Hello:
+				log.Info().Str("agentId", msg.Hello.AgentId).Msg("received hello")
+				stream.Send(&proto.AgentCommand{
+					RequestId: "1",
+					Command: &proto.AgentCommand_Deploy{
+						Deploy: &proto.Deploy{
+							Type: proto.DeployType_DEPLOY_TYPE_DOCKER_FILE,
+						},
+					},
+				})
+			}
 		}
 	}
 }

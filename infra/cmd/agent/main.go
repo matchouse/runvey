@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"io"
 	"os"
 	"os/signal"
@@ -9,69 +10,107 @@ import (
 
 	"github.com/rs/zerolog/log"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/status"
+
 	"runvey.io/infra/gen/proto"
 )
 
 func main() {
-	conn, err := grpc.NewClient("localhost:50051", grpc.WithTransportCredentials(insecure.NewCredentials()))
+	// Root application context.
+	// Cancelled automatically on Ctrl+C or SIGTERM.
+	ctx, stop := signal.NotifyContext(
+		context.Background(),
+		os.Interrupt,
+		syscall.SIGTERM,
+	)
+	defer stop()
+
+	conn, err := grpc.NewClient(
+		"localhost:50051",
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+	)
 	if err != nil {
-		log.Fatal().Err(err).Msg("did not connect to grpc server")
+		log.Fatal().
+			Err(err).
+			Msg("failed to create gRPC client")
 	}
-	defer conn.Close()
+	defer func() {
+		if err := conn.Close(); err != nil {
+			log.Error().
+				Err(err).
+				Msg("failed to close gRPC connection")
+		}
+	}()
 
 	client := proto.NewAgentServiceClient(conn)
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancelHandle(cancel)
 
 	stream, err := client.Connect(ctx)
 	if err != nil {
-		log.Fatal().Err(err).Msg("failed to connect to agent service")
+		log.Fatal().
+			Err(err).
+			Msg("failed to open agent stream")
 	}
 
-	err = stream.Send(&proto.AgentMessage{
+	if err := stream.Send(&proto.AgentMessage{
 		Message: &proto.AgentMessage_Hello{
 			Hello: &proto.AgentHello{
 				AgentId: "hi",
 			},
 		},
-	})
-	if err != nil {
-		log.Info().Err(err).Msg("error")
+	}); err != nil {
+		log.Fatal().
+			Err(err).
+			Msg("failed to send agent hello")
 	}
 
-	waitc := make(chan struct{})
+	recvDone := make(chan error, 1)
+
 	go func() {
 		for {
 			in, err := stream.Recv()
-			if err == io.EOF {
-				log.Info().Msg("server closed the stream connection")
-				close(waitc)
-				return
-			}
-
 			if err != nil {
-				log.Error().Err(err).Msg("failed to receive a message")
-				close(waitc)
+				recvDone <- err
 				return
 			}
 
-			log.Info().Msg(in.RequestId)
+			log.Info().
+				Any("request", in).
+				Msg("received request")
 		}
 	}()
 
-	<-waitc
-	stream.CloseSend()
-	log.Info().Msg("agent successfully closed")
-}
+	select {
+	case <-ctx.Done():
+		log.Info().Msg("shutdown signal received")
 
-func cancelHandle(cancel context.CancelFunc) {
-	// Gracefully handle sudden OS interrupts to prevent memory leaks
-	c := make(chan os.Signal, 1)
-	signal.Notify(c, os.Interrupt, syscall.SIGTERM)
-	go func() {
-		<-c
-		cancel()
-		os.Exit(1)
-	}()
+	case err := <-recvDone:
+		switch {
+		case errors.Is(err, io.EOF):
+			log.Info().Msg("server closed the stream")
+
+		case status.Code(err) == codes.Canceled:
+			log.Info().Msg("stream canceled")
+
+		default:
+			log.Error().
+				Err(err).
+				Msg("stream receive failed")
+		}
+	}
+
+	// Tell gRPC we're done sending.
+	if err := stream.CloseSend(); err != nil &&
+		status.Code(err) != codes.Canceled {
+		log.Warn().
+			Err(err).
+			Msg("failed to close stream send side")
+	}
+
+	// Ensure context is cancelled if shutdown was caused
+	// by the server instead of an OS signal.
+	stop()
+
+	log.Info().Msg("agent shutdown complete")
 }
