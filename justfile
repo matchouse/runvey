@@ -21,3 +21,9 @@ send-logs:
 	done; \
 	wait \
 	'
+
+dev-cp:
+    cd infra && reflex -d none -r '\.go$$' -s -- go run cmd/cp/main.go
+
+dev-agent:
+    cd infra && reflex -d none -r '\.go$$' -s -- go run cmd/agent/main.go

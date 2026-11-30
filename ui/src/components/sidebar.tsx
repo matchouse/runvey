@@ -1,24 +1,12 @@
 import {
   Sidebar,
-  SidebarContent,
   SidebarFooter,
-  SidebarGroup,
-  SidebarGroupContent,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import {
-  ChevronsUpDown,
-  Command,
-  EllipsisVertical,
-  LayoutDashboard,
-  Moon,
-  Settings,
-  Sun,
-  SunMoon,
-} from "lucide-react";
+import { ChevronsUpDown, EllipsisVertical, Moon, Settings, Sun, SunMoon } from "lucide-react";
 import { Badge } from "./ui/badge";
 import {
   DropdownMenu,
@@ -35,48 +23,48 @@ import {
 } from "./ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { useTheme } from "@/hooks/theme";
+import Logo from "./logo";
+import { ContextSwitcher } from "./ui/context-switcher";
+import { Button } from "./ui/button";
+import { SidebarNav } from "./sidebar-nav";
 
 export function AppSidebar() {
   const { setTheme, theme } = useTheme();
   return (
-    <Sidebar variant="sidebar">
+    <Sidebar variant="inset">
       <SidebarHeader>
         <SidebarMenu>
-          <SidebarMenuItem>
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <SidebarMenuButton
-                    className="data-[slot=sidebar-menu-button]:p-1.5!"
-                    render={<a href="#" />}
-                  />
-                }
-              >
-                <Command className="size-5!" />
-                <span className="text-base font-semibold">Acme Inc.</span>
-                <Badge variant={"outline"}>Hobby</Badge>
-                <ChevronsUpDown className="ml-auto" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-40" align="start">
-                <DropdownMenuItem>hi</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+          <SidebarMenuItem className="flex items-center gap-1">
+            <a href="/" aria-label="Runvey home" className="shrink-0 rounded-md p-1 h-7.5">
+              <Logo variant="mark" />
+            </a>
+            <span aria-hidden="true" className="text-lg font-light text-muted-foreground/50">
+              /
+            </span>
+            <p className="font-heading flex-1 truncate">Acme sdlkfjsldkfjsldkfjsdklfjsldkfjsdf</p>
+            <Badge variant={"outline"}>Hobby</Badge>
+            <ContextSwitcher
+              items={[{ id: "acme", name: "Acme Inc.", icon: <Avatar />, badge: "Hobby" }]}
+              selectedId="acme"
+              onSelect={(id) => {
+                console.log(id);
+              }}
+              trigger={
+                <Button size="icon" variant="ghost">
+                  <ChevronsUpDown />
+                </Button>
+              }
+              searchPlaceholder="Teams"
+              createAction={{
+                label: "Create Team",
+                description: "Collaborate with others in a shared workspace",
+                onSelect: () => {},
+              }}
+            />
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
-      <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton>
-                  <LayoutDashboard /> Projects
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-      </SidebarContent>
+      <SidebarNav />
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>
@@ -95,9 +83,7 @@ export function AppSidebar() {
                 </Avatar>
                 <div className="grid flex-1 text-left text-sm leading-tight">
                   <span className="truncate font-medium">Vijay</span>
-                  <span className="truncate text-xs text-muted-foreground">
-                    vijay@example.com
-                  </span>
+                  <span className="truncate text-xs text-muted-foreground">vijay@example.com</span>
                 </div>
                 <EllipsisVertical className="ml-auto size-4" />
               </DropdownMenuTrigger>
@@ -125,13 +111,7 @@ export function AppSidebar() {
                 <DropdownMenuGroup>
                   <DropdownMenuSub>
                     <DropdownMenuSubTrigger>
-                      {theme === "light" ? (
-                        <Sun />
-                      ) : theme === "dark" ? (
-                        <Moon />
-                      ) : (
-                        <SunMoon />
-                      )}
+                      {theme === "light" ? <Sun /> : theme === "dark" ? <Moon /> : <SunMoon />}
                       Theme
                     </DropdownMenuSubTrigger>
                     <DropdownMenuPortal>

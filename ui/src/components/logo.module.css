@@ -1,0 +1,77 @@
+.brand {
+  --ink: #f5f7f4;
+  --signal: #3b5bff;
+  --font-figtree: "Figtree Variable", "Figtree", sans-serif;
+
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 11px;
+}
+
+.logoMark {
+  width: 30px;
+  height: 30px;
+  overflow: visible;
+}
+
+.mark .logoMark {
+  width: 24px;
+  height: 24px;
+}
+
+.logoFrame {
+  fill: #111311;
+  stroke: rgba(255, 255, 255, 0.15);
+  transition:
+    fill 250ms ease,
+    stroke 250ms ease;
+}
+
+.logoEdge,
+.logoRunway {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.logoRunway {
+  stroke-dasharray: 3 4;
+  transition:
+    stroke-dasharray 350ms ease,
+    stroke 250ms ease;
+}
+
+.brand:hover .logoFrame {
+  fill: #151a14;
+  stroke: rgba(59, 91, 255, 0.55);
+}
+
+.brand:hover .logoRunway {
+  stroke: var(--signal);
+  stroke-dasharray: 24 0;
+}
+
+.brandName {
+  font-size: 1rem;
+  font-weight: 650;
+  letter-spacing: -0.045em;
+  font-family: var(--font-figtree);
+}
+
+:global(html:not(.dark)) .brand {
+  --ink: #111411;
+  --signal: #3b5bff;
+}
+
+:global(html:not(.dark)) .logoFrame {
+  fill: #ffffff;
+  stroke: rgba(18, 28, 20, 0.17);
+}
+
+:global(html:not(.dark)) .brand:hover .logoFrame {
+  fill: #eef1ff;
+  stroke: rgba(59, 91, 255, 0.45);
+}
