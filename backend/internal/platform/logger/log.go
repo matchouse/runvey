@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/rs/zerolog"
-	"runvey.io/infra/internal/config"
+	"runvey.io/backend/internal/config"
 )
 
 func New(mode config.Mode) zerolog.Logger {

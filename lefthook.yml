@@ -1,0 +1,31 @@
+min_version: 2.2.4
+
+pre-commit:
+  parallel: true
+  jobs:
+    - name: ui fmt
+      root: ui/
+      glob: "*.{ts,tsx,js,json,css}"
+      run: pnpm exec oxfmt {staged_files}
+      stage_fixed: true
+
+    - name: ui lint
+      root: ui/
+      glob: "*.{ts,tsx}"
+      run: pnpm exec oxlint {staged_files}
+
+    - name: go fmt
+      root: infra/
+      glob: "*.go"
+      run: gofmt -l -w {staged_files}
+      stage_fixed: true
+
+    - name: go vet
+      root: infra/
+      glob: "*.go"
+      run: go vet ./...
+
+    - name: rust fmt
+      glob: "*.rs"
+      run: cargo fmt -- {staged_files}
+      stage_fixed: true

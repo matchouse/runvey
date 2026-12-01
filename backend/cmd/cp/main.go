@@ -8,10 +8,10 @@ import (
 
 	"github.com/rs/zerolog/log"
 	"google.golang.org/grpc"
-	"runvey.io/infra/gen/proto"
-	"runvey.io/infra/internal/config"
-	"runvey.io/infra/internal/platform/db"
-	"runvey.io/infra/internal/platform/logger"
+	"runvey.io/backend/gen/proto"
+	"runvey.io/backend/internal/config"
+	"runvey.io/backend/internal/platform/db"
+	"runvey.io/backend/internal/platform/logger"
 )
 
 type server struct {

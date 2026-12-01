@@ -1,4 +1,4 @@
-module runvey.io/infra
+module runvey.io/backend
 
 go 1.26.5
 

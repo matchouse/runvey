@@ -14,7 +14,7 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
 
-	"runvey.io/infra/gen/proto"
+	"runvey.io/backend/gen/proto"
 )
 
 func main() {

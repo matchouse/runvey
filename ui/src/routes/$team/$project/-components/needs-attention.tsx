@@ -103,7 +103,7 @@ function ProblemItem({
       </div>
       <ServiceLine team={team} project={project} s={s} />
       <p>{p.cause}</p>
-      <p className="font-mono text-xs break-words text-muted-foreground">{p.signal}</p>
+      <p className="font-mono text-xs wrap-break-word text-muted-foreground">{p.signal}</p>
       <div className="flex flex-wrap gap-2 pt-1">
         {p.fix && (
           <Button size="sm">

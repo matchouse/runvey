@@ -22,8 +22,12 @@ body = """
 {% for group, commits in commits | group_by(attribute="group") %}
     ### {{ group | upper_first }}
     {% for commit in commits %}
-        - {{ commit.message | split(pat="\n") | first | upper_first | trim }}\
-    {% endfor %}
+    {%- for line in commit.message | split(pat="\n") %}
+            {%- if line is starting_with("Changelog-") %}
+                - {{ line | split(pat=":") | slice(start=1) | join(sep=":") | trim | upper_first }}
+            {%- endif %}
+        {%- endfor %}
+    {%- endfor %}
 {% endfor %}\n
 """
 # A Tera template to be rendered as the changelog's footer.
@@ -40,7 +44,7 @@ footer = """
                 https://github.com/{{ remote.github.owner }}/{{ remote.github.repo }}\
                     /tree/{{ release.version }}
         {% endif -%}
-    {% else -%}
+    {% elif release.previous.version -%}
         [unreleased]: https://github.com/{{ remote.github.owner }}/{{ remote.github.repo }}\
             /compare/{{ release.previous.version }}..HEAD
     {% endif -%}
@@ -59,12 +63,12 @@ filter_unconventional = false
 # Assigns commits to groups.
 # Optionally sets the commit's scope and can decide to exclude commits from further processing.
 commit_parsers = [
-    { body = "(?m)^Changelog-added:\\s*(?P<message>.*)$", group = "Added" }, 
-    { body = "(?m)^Changelog-fixed:\\s*(?P<message>.*)$", group = "Fixed" }, 
-    { body = "(?m)^Changelog-changed:\\s*(?P<message>.*)$", group = "Changed" }, 
-    { body = "(?m)^Changelog-deprecated:\\s*(?P<message>.*)$", group = "Deprecated" },
-    { body = "(?m)^Changelog-security:\\s*(?P<message>.*)$", group = "Security" },
-    { body = "(?m)^Changelog-removed:\\s*(?P<message>.*)$", group = "Removed" },
+  { message = "(?m)^Changelog-added:\\s*(?P<message>.*)$", group = "Added" },
+  { message = "(?m)^Changelog-fixed:\\s*(?P<message>.*)$", group = "Fixed" },
+  { message = "(?m)^Changelog-changed:\\s*(?P<message>.*)$", group = "Changed" },
+  { message = "(?m)^Changelog-deprecated:\\s*(?P<message>.*)$", group = "Deprecated" },
+  { message = "(?m)^Changelog-security:\\s*(?P<message>.*)$", group = "Security" },
+  { message = "(?m)^Changelog-removed:\\s*(?P<message>.*)$", group = "Removed" },
 ]
 
 # Prevent commits that are breaking from being excluded by commit parsers.
@@ -74,4 +78,3 @@ topo_order = false
 # Order of commits in each group/release within the changelog.
 # Allowed values: newest, oldest
 sort_commits = "oldest"
-
