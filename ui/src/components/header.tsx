@@ -6,6 +6,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
+import { useNavigate } from "@tanstack/react-router";
 
 export default function AppHeader(props: {
   title?: string;
@@ -13,6 +14,7 @@ export default function AppHeader(props: {
   left?: React.ReactNode;
   right?: React.ReactNode;
 }) {
+  const navigate = useNavigate();
   return (
     // With a title the side columns stay equal so it's centred; without one the
     // left side (breadcrumb) takes all the room the actions don't need.
@@ -36,7 +38,12 @@ export default function AppHeader(props: {
               }
             />
             <DropdownMenuContent className={"min-w-44"}>
-              <DropdownMenuItem className={"p-2"}>
+              <DropdownMenuItem
+                onClick={() => {
+                  navigate({ to: "/new" });
+                }}
+                className={"p-2"}
+              >
                 <LayoutDashboard />
                 Project
               </DropdownMenuItem>

@@ -41,7 +41,7 @@ export function AppSidebar() {
             <span aria-hidden="true" className="text-lg font-light text-muted-foreground/50">
               /
             </span>
-            <p className="font-heading flex-1 truncate">Acme sdlkfjsldkfjsldkfjsdklfjsldkfjsdf</p>
+            <p className=" truncate font-heading font-medium text-sm">Runvey</p>
             <Badge variant={"outline"}>Hobby</Badge>
             <ContextSwitcher
               items={[{ id: "acme", name: "Acme Inc.", icon: <Avatar />, badge: "Hobby" }]}
