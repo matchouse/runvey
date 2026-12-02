@@ -2,22 +2,93 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
+	"crypto/tls"
+	"crypto/x509"
+	"encoding/hex"
 	"errors"
+	"flag"
 	"io"
+	"net"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 
 	"github.com/rs/zerolog/log"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/status"
 
 	"runvey.io/backend/gen/proto"
 )
 
+// tokenCreds attaches the agent token to every RPC.
+type tokenCreds struct{ token string }
+
+func (t tokenCreds) GetRequestMetadata(context.Context, ...string) (map[string]string, error) {
+	return map[string]string{"authorization": "Bearer " + t.token}, nil
+}
+
+// true = gRPC refuses to send the token over a non-TLS connection
+func (tokenCreds) RequireTransportSecurity() bool { return true }
+
+// pinnedTLS trusts only the CA whose sha256 matches pin, and checks the
+// server cert is signed by it and valid for host.
+func pinnedTLS(pin, host string) *tls.Config {
+	return &tls.Config{
+		MinVersion: tls.VersionTLS13,
+		// Turns off Go's default check against *system* CAs (ours isn't there).
+		// It is replaced by full verification in VerifyConnection below.
+		// Never use InsecureSkipVerify without VerifyConnection.
+		InsecureSkipVerify: true,
+		VerifyConnection: func(cs tls.ConnectionState) error {
+			if len(cs.PeerCertificates) == 0 {
+				return errors.New("CP sent no certificate")
+			}
+
+			// 1. find the CA cert matching the pin
+			var ca *x509.Certificate
+			for _, c := range cs.PeerCertificates {
+				sum := sha256.Sum256(c.Raw)
+				if c.IsCA && hex.EncodeToString(sum[:]) == pin {
+					ca = c
+					break
+				}
+			}
+			if ca == nil {
+				return errors.New("CP certificate doesn't match --ca-sha256 (is a proxy in front of the CP?)")
+			}
+
+			// 2. server cert must be signed by that CA and valid for this IP/host
+			roots := x509.NewCertPool()
+			roots.AddCert(ca)
+			_, err := cs.PeerCertificates[0].Verify(x509.VerifyOptions{
+				Roots:   roots,
+				DNSName: host, // works for IPs too: checks IP SANs
+			})
+			return err
+		},
+	}
+}
+
 func main() {
+	cpAddr := flag.String("cp", "127.0.0.1:50051", "CP address ip:port")
+	token := flag.String("token", "", "agent token")
+	caPin := flag.String("ca-sha256", "", "CP CA fingerprint (sha256 hex)")
+	flag.Parse()
+
+	if *token == "" || *caPin == "" {
+		log.Fatal().Msg("--token and --ca-sha256 are required")
+	}
+	pin := strings.ToLower(strings.TrimSpace(*caPin))
+
+	host, _, err := net.SplitHostPort(*cpAddr)
+	if err != nil {
+		log.Fatal().Err(err).Msg("invalid --cp, expected ip:port")
+	}
+
 	// Root application context.
 	// Cancelled automatically on Ctrl+C or SIGTERM.
 	ctx, stop := signal.NotifyContext(
@@ -28,8 +99,9 @@ func main() {
 	defer stop()
 
 	conn, err := grpc.NewClient(
-		"localhost:50051",
-		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		*cpAddr,
+		grpc.WithTransportCredentials(credentials.NewTLS(pinnedTLS(pin, host))),
+		grpc.WithPerRPCCredentials(tokenCreds{token: *token}),
 	)
 	if err != nil {
 		log.Fatal().
@@ -55,8 +127,9 @@ func main() {
 
 	if err := stream.Send(&proto.AgentMessage{
 		Message: &proto.AgentMessage_Hello{
+			// identity comes from the token; hello only carries metadata
 			Hello: &proto.AgentHello{
-				AgentId: "hi",
+				Version: "dev",
 			},
 		},
 	}); err != nil {
