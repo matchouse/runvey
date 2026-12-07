@@ -1,0 +1,56 @@
+# MiniCI pipeline.
+#
+# Each check runs only when its code changed since the last passing build
+# of the branch (when.changes). The first build of a branch, rebuilds,
+# scheduled builds and any change to this file run everything.
+#
+# Inside a step every check runs even if an earlier one failed; the step
+# (and so the build) fails if any of them did. Steps run in order and a
+# failed step skips the ones after it.
+timeout: 45m
+
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+
+# Saved after a successful build only. Caches over the server's
+# limits.cache_bytes_per_repo are dropped, not truncated: if target/ gets
+# too big, remove it from this list.
+cache:
+  paths: [.cache/go-mod, .cache/go-build, .cache/pnpm-store, .cache/cargo, target]
+
+steps:
+  - name: go
+    image: golang:1.26
+    dir: backend
+    when: {changes: ["backend/*"]}
+    command: |
+      export GOMODCACHE="$CI_WORKSPACE/.cache/go-mod" GOCACHE="$CI_WORKSPACE/.cache/go-build"
+      go vet ./...
+
+  - name: ui
+    image: node:24
+    dir: ui
+    when: {changes: ["ui/*"]}
+    command: |
+      npm install -g --silent "pnpm@$(node -p "require('./package.json').packageManager.split('@')[1]")"
+      export npm_config_store_dir="$CI_WORKSPACE/.cache/pnpm-store"
+      pnpm install --frozen-lockfile
+      fail=0
+      echo "--- fmt:check"; pnpm run fmt:check || fail=1
+      echo "--- lint";      pnpm run lint      || fail=1
+      echo "--- tsc";       pnpm exec tsc -b   || fail=1
+      exit $fail
+
+  - name: rust
+    image: rust:1
+    when: {changes: ["*.rs", "*Cargo.toml", "Cargo.lock"]}
+    command: |
+      # pingora's boringssl feature builds BoringSSL: needs cmake and libclang.
+      apt-get update -qq && apt-get install -y -qq cmake clang libclang-dev >/dev/null
+      rustup component add rustfmt clippy
+      export CARGO_HOME="$CI_WORKSPACE/.cache/cargo"
+      fail=0
+      echo "--- fmt";    cargo fmt --all -- --check || fail=1
+      echo "--- clippy"; cargo clippy --workspace --all-targets --locked -- -D warnings || fail=1
+      exit $fail
