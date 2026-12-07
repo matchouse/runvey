@@ -31,19 +31,19 @@ impl Endpoint {
         }
     }
 
-    pub fn is_healthy(&self) -> bool {
-        (self.meta & HEALTH_BIT) != 0
-    }
+    //     pub fn is_healthy(&self) -> bool {
+    //         (self.meta & HEALTH_BIT) != 0
+    //     }
+    //
+    //     pub fn set_healthy(&mut self, healthy: bool) {
+    //         if healthy {
+    //             self.meta |= HEALTH_BIT;
+    //         } else {
+    //             self.meta &= !HEALTH_BIT;
+    //         }
+    //     }
 
-    pub fn set_healthy(&mut self, healthy: bool) {
-        if healthy {
-            self.meta |= HEALTH_BIT;
-        } else {
-            self.meta &= !HEALTH_BIT;
-        }
-    }
-
-    pub fn to_socket_addr(&self) -> std::net::SocketAddr {
+    pub fn to_socket_addr(self) -> std::net::SocketAddr {
         let ip = Ipv6Addr::from(self.addr);
         let port = (self.meta & PORT_MASK) as u16;
 

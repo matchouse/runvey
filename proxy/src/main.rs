@@ -31,9 +31,7 @@ pub struct LB(Arc<LoadBalancer<RoundRobin>>);
 #[async_trait]
 impl proxy::ProxyHttp for LB {
     type CTX = ();
-    fn new_ctx(&self) -> Self::CTX {
-        ()
-    }
+    fn new_ctx(&self) -> Self::CTX {}
 
     async fn upstream_peer(
         &self,
@@ -59,12 +57,6 @@ impl proxy::ProxyHttp for LB {
 }
 
 pub struct DnsService;
-
-impl DnsService {
-    pub fn new() -> Self {
-        Self
-    }
-}
 
 #[async_trait]
 impl Service for DnsService {
