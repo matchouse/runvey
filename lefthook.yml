@@ -6,12 +6,17 @@ pre-commit:
     - name: ui fmt
       root: ui/
       glob: "*.{ts,tsx,js,json,css}"
+      exclude:
+        - "ui/src/components/ui/**"
+        - "ui/src/routeTree.gen.ts"
       run: pnpm exec oxfmt {staged_files}
       stage_fixed: true
 
     - name: ui lint
       root: ui/
       glob: "*.{ts,tsx}"
+      exclude:
+        - "ui/src/components/ui/**"
       run: pnpm exec oxlint {staged_files}
 
     - name: go fmt
